@@ -152,7 +152,7 @@ def add_miner_args(parser):
     parser.add_argument(
         "--forward_function",
         type=str,
-        default="base_miner",
+        default="custom_miner",
         help="name of the forward function to use",
     )
 

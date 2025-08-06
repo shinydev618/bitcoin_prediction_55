@@ -24,7 +24,14 @@ class Miner:
         self.config = config
         self.config.neuron.type = "Miner"
         setup_bittensor_objects(self)
-        self.cm = CMData()
+        
+        # Initialize the appropriate data object based on forward function
+        if config.forward_function == "custom_miner":
+            from precog.miners.custom_miner import CustomMiner
+            self.cm = CustomMiner(model_path="precog/miners/model.h5", prices_file="btc_prices.json")
+        else:
+            self.cm = CMData()
+            
         # Attach determiners which functions are called when servicing a request.
         bt.logging.info("Attaching forward function to miner axon.")
         self.axon.attach(
@@ -63,10 +70,13 @@ class Miner:
         bt.logging.info("Running scheduled cache monitoring...")
         if hasattr(self.cm, "log_cache_stats"):
             self.cm.log_cache_stats()
-        else:
+        elif hasattr(self.cm, "_cache"):
             # Fallback if using original CMData without monitoring
-            cache_size = len(self.cm._cache) if hasattr(self.cm, "_cache") and not self.cm._cache.empty else 0
+            cache_size = len(self.cm._cache) if not self.cm._cache.empty else 0
             bt.logging.trace(f"CMData cache size: {cache_size} rows")
+        else:
+            # Custom miner doesn't have cache monitoring
+            bt.logging.trace("Custom miner - no cache monitoring available")
 
     async def resync_metagraph(self):
         bt.logging.info("Syncing Metagraph...")
